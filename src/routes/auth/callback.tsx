@@ -8,6 +8,7 @@ import {
   safeAuthDestination,
 } from "../../lib/auth-email-flow";
 import { getSupabase } from "../../lib/supabase";
+import { RESTAURANT_AUTH_RETURN } from "../../lib/restaurant-operations";
 
 export const Route = createFileRoute("/auth/callback")({ component: AuthCallback });
 
@@ -38,7 +39,19 @@ function AuthCallback() {
     }
     let active = true;
     void client.auth.getSession().then(({ data, error }) => {
-      if (active) setState(error || !data.session ? "invalid" : "success");
+      if (!active) return;
+      if (error || !data.session) {
+        setState("invalid");
+        return;
+      }
+      if (
+        data.session.user.user_metadata["restaurant_entry"] === true ||
+        sessionStorage.getItem(RESTAURANT_AUTH_RETURN)
+      ) {
+        sessionStorage.removeItem(RESTAURANT_AUTH_RETURN);
+        setDestination("/operations");
+      }
+      setState("success");
     });
     return () => {
       active = false;

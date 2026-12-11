@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as DemoPreviewRouteImport } from './routes/demo-preview'
+import { Route as OperationsRouteImport } from './routes/operations'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as WorkflowPreviewRouteImport } from './routes/workflow-preview'
@@ -50,6 +51,11 @@ const AppRoute = AppRouteImport.update({
 const DemoPreviewRoute = DemoPreviewRouteImport.update({
   id: '/demo-preview',
   path: '/demo-preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OperationsRoute = OperationsRouteImport.update({
+  id: '/operations',
+  path: '/operations',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SigninRoute = SigninRouteImport.update({
@@ -177,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/demo-preview': typeof DemoPreviewRoute
+  '/operations': typeof OperationsRoute
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
   '/workflow-preview': typeof WorkflowPreviewRoute
@@ -205,6 +212,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/demo-preview': typeof DemoPreviewRoute
+  '/operations': typeof OperationsRoute
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
   '/workflow-preview': typeof WorkflowPreviewRoute
@@ -235,6 +243,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/demo-preview': typeof DemoPreviewRoute
+  '/operations': typeof OperationsRoute
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
   '/workflow-preview': typeof WorkflowPreviewRoute
@@ -266,6 +275,7 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/demo-preview'
+    | '/operations'
     | '/signin'
     | '/signup'
     | '/workflow-preview'
@@ -294,6 +304,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/demo-preview'
+    | '/operations'
     | '/signin'
     | '/signup'
     | '/workflow-preview'
@@ -323,6 +334,7 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/demo-preview'
+    | '/operations'
     | '/signin'
     | '/signup'
     | '/workflow-preview'
@@ -353,6 +365,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   DemoPreviewRoute: typeof DemoPreviewRoute
+  OperationsRoute: typeof OperationsRoute
   SigninRoute: typeof SigninRoute
   SignupRoute: typeof SignupRoute
   WorkflowPreviewRoute: typeof WorkflowPreviewRoute
@@ -383,6 +396,13 @@ declare module '@tanstack/react-router' {
       path: '/demo-preview'
       fullPath: '/demo-preview'
       preLoaderRoute: typeof DemoPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/operations': {
+      id: '/operations'
+      path: '/operations'
+      fullPath: '/operations'
+      preLoaderRoute: typeof OperationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/signin': {
@@ -602,6 +622,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   DemoPreviewRoute: DemoPreviewRoute,
+  OperationsRoute: OperationsRoute,
   SigninRoute: SigninRoute,
   SignupRoute: SignupRoute,
   WorkflowPreviewRoute: WorkflowPreviewRoute,

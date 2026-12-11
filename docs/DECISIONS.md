@@ -1,5 +1,11 @@
 # Architecture decisions and open questions
 
+## Restaurant evidence and claims (2026-12-11)
+
+- Restaurant operations reuse workspace, membership, brand and branch identities. Registration and staff activation are separate. A server-owned staff allowlist governs activation and evidence source setup. Manager invitations are bound to work email, and branch scope is enforced by RLS.
+- The existing Telegram, n8n and Gemini capture supplies order evidence through a read-only Sheets adapter. Drive images are fetched through a branch-authorized Edge Function constrained to the linked evidence folder. Claim records come from an authorized Appeals tab once there is a source with the documented fields. No delivery-platform endpoint is assumed for claim fetching or appeals.
+- Database operations use version-controlled RPC migrations. See [Restaurant operations](RESTAURANT_OPERATIONS.md) for deployment, source configuration and verification.
+
 ## Client workspace branding (2026-09-28)
 
 - The owner supplied the Aclo wordmark. The original JPEG is kept unchanged as a version-controlled public asset, and the selected Aclo workspace stores its relative asset path in `workspaces.logo_path`. The UI shows it beside the workspace name while retaining Yamdy's own product mark. Other workspaces retain their initial-letter icon.

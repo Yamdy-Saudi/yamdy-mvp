@@ -610,6 +610,111 @@ export type Database = {
         };
         Relationships: [];
       };
+      restaurant_claims: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          branch_id: string;
+          source_claim_id: string;
+          app: string;
+          order_id: string | null;
+          reason: string;
+          reported_at: string;
+          status: string;
+          charge_sar: number | null;
+          notes: string | null;
+          source_observed_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          branch_id: string;
+          source_claim_id: string;
+          app: string;
+          order_id?: string | null;
+          reason: string;
+          reported_at: string;
+          status: string;
+          charge_sar?: number | null;
+          notes?: string | null;
+          source_observed_at: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          branch_id?: string;
+          source_claim_id?: string;
+          app?: string;
+          order_id?: string | null;
+          reason?: string;
+          reported_at?: string;
+          status?: string;
+          charge_sar?: number | null;
+          notes?: string | null;
+          source_observed_at?: string;
+        };
+        Relationships: [];
+      };
+      restaurant_order_uploads: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          branch_id: string;
+          source_key: string;
+          app: string;
+          order_id: string | null;
+          received_at: string;
+          status: string;
+          operator_name: string | null;
+          invoice_branch: string | null;
+          photo_quality: string | null;
+          receipt_items: string | null;
+          ai_notes: string | null;
+          photo_file_id: string | null;
+          receipt_file_id: string | null;
+          photo_expired: boolean;
+          source_observed_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          branch_id: string;
+          source_key: string;
+          app: string;
+          order_id?: string | null;
+          received_at: string;
+          status: string;
+          operator_name?: string | null;
+          invoice_branch?: string | null;
+          photo_quality?: string | null;
+          receipt_items?: string | null;
+          ai_notes?: string | null;
+          photo_file_id?: string | null;
+          receipt_file_id?: string | null;
+          photo_expired?: boolean;
+          source_observed_at: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          branch_id?: string;
+          source_key?: string;
+          app?: string;
+          order_id?: string | null;
+          received_at?: string;
+          status?: string;
+          operator_name?: string | null;
+          invoice_branch?: string | null;
+          photo_quality?: string | null;
+          receipt_items?: string | null;
+          ai_notes?: string | null;
+          photo_file_id?: string | null;
+          receipt_file_id?: string | null;
+          photo_expired?: boolean;
+          source_observed_at?: string;
+        };
+        Relationships: [];
+      };
       workspace_memberships: {
         Row: {
           id: string;
@@ -700,6 +805,92 @@ export type Database = {
       demo_save_draft: {
         Args: { p_workspace_id: string; p_kind: string; p_title: string; p_payload: Json };
         Returns: string;
+      };
+      restaurant_accept_invite: { Args: { p_token: string }; Returns: string };
+      restaurant_activate: { Args: { p_workspace: string }; Returns: undefined };
+      restaurant_add_branch: {
+        Args: { p_workspace: string; p_name: string; p_city: string };
+        Returns: string;
+      };
+      restaurant_branches: { Args: { p_workspace: string }; Returns: Json };
+      restaurant_commit_sync_page: {
+        Args: {
+          p_workspace: string;
+          p_sheet: string;
+          p_observed_at: string;
+          p_tab: string;
+          p_start: number;
+          p_next: number;
+          p_rows: Json;
+        };
+        Returns: Json;
+      };
+      restaurant_connect_source: {
+        Args: { p_workspace: string; p_sheet: string; p_folder: string; p_time_zone: string };
+        Returns: undefined;
+      };
+      restaurant_context: { Args: {}; Returns: Json };
+      restaurant_evidence_file: { Args: { p_upload: string; p_kind: string }; Returns: Json };
+      restaurant_import_evidence: {
+        Args: {
+          p_workspace: string;
+          p_sheet: string;
+          p_observed_at: string;
+          p_kind: string;
+          p_rows: Json;
+        };
+        Returns: Json;
+      };
+      restaurant_invite: {
+        Args: {
+          p_workspace: string;
+          p_email: string;
+          p_role: Database["public"]["Enums"]["workspace_role"];
+          p_branch: string | null;
+        };
+        Returns: string;
+      };
+      restaurant_order_details: { Args: { p_upload: string }; Returns: Json };
+      restaurant_register: { Args: { p_name: string; p_request_id: string }; Returns: string };
+      restaurant_registrations: { Args: {}; Returns: Json };
+      restaurant_revoke_invite: {
+        Args: { p_workspace: string; p_invite: string };
+        Returns: undefined;
+      };
+      restaurant_search_claims: {
+        Args: {
+          p_workspace: string;
+          p_q: string;
+          p_branch: string | null;
+          p_app: string | null;
+          p_offset: number;
+        };
+        Returns: Json;
+      };
+      restaurant_search_orders: {
+        Args: {
+          p_workspace: string;
+          p_q: string;
+          p_branch: string | null;
+          p_app: string | null;
+          p_status: string | null;
+          p_offset: number;
+        };
+        Returns: Json;
+      };
+      restaurant_source: { Args: { p_workspace: string }; Returns: Json };
+      restaurant_sync_cursor: { Args: { p_workspace: string; p_tab: string }; Returns: number };
+      restaurant_sync_source: { Args: { p_workspace: string }; Returns: Json };
+      restaurant_team: { Args: { p_workspace: string }; Returns: Json };
+      restaurant_update_manager: {
+        Args: {
+          p_workspace: string;
+          p_member: string;
+          p_role: Database["public"]["Enums"]["workspace_role"];
+          p_branch: string | null;
+          p_active: boolean;
+        };
+        Returns: undefined;
       };
     };
     Enums: {

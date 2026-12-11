@@ -104,6 +104,25 @@ lines.push(
 lines.push(
   "      demo_save_draft: { Args: { p_workspace_id: string; p_kind: string; p_title: string; p_payload: Json }; Returns: string };",
 );
+const restaurantRpcs = (
+  await db.query(
+    `select p.proname, t.typname as result_type, p.proargnames,
+      array(select a.typname from unnest(p.proargtypes) with ordinality as x(oid, position)
+        join pg_type a on a.oid = x.oid order by x.position) as argument_types
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      join pg_type t on t.oid = p.prorettype
+      where n.nspname = 'public' and p.proname like 'restaurant_%'
+      order by p.proname`,
+  )
+).rows;
+for (const rpc of restaurantRpcs) {
+  const args = (rpc.proargnames ?? []).map((name, index) => {
+    const nullable = ["p_branch", "p_app", "p_status"].includes(name) ? " | null" : "";
+    return name + ": " + typeOf({ udt_name: rpc.argument_types[index] }) + nullable;
+  });
+  const result = rpc.result_type === "void" ? "undefined" : typeOf({ udt_name: rpc.result_type });
+  lines.push(rpc.proname + ": { Args: {" + args.join("; ") + "}; Returns: " + result + " };");
+}
 lines.push("    };", "    Enums: {");
 for (const name of enumNames) {
   const labels = enumRows

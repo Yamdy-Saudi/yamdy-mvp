@@ -66,6 +66,7 @@ export async function loadWorkspacesWith(
   const { data: workspaces, error } = await client
     .from("workspaces")
     .select("id, name, onboarding_stage, reporting_mode, logo_path")
+    .neq("reporting_mode", "restaurant_operations")
     .in(
       "id",
       memberships.map((membership) => membership.workspace_id),
