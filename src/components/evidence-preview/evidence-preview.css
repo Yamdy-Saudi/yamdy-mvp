@@ -773,3 +773,18 @@
     grid-template-columns: 1fr;
   }
 }
+
+.ep-branch-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.ep-form-error {
+  margin: 0;
+  color: #ba1a1a;
+}
+
+.ep-upload-operator {
+  color: var(--ep-muted);
+}

@@ -14,15 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog";
-import {
-  claims,
-  evidenceStatuses,
-  orders,
-  type Branch,
-  type Claim,
-  type EvidenceStatus,
-  type Order,
-} from "./fixtures";
+import { evidenceStatuses, type Claim, type EvidenceStatus, type Order } from "./fixtures";
 
 const statusStyle = {
   OK: { tone: "ep-good", icon: Check, description: "Items visible" },
@@ -62,7 +54,7 @@ function RecordSearch({
   query: string;
   setQuery: (value: string) => void;
   placeholder: string;
-  branchList: readonly Branch[];
+  branchList: readonly string[];
   branch: string;
   setBranch: (value: string) => void;
   app: string;
@@ -85,9 +77,9 @@ function RecordSearch({
         aria-label="Branch"
         value={branchList.length === 1 ? branchList[0] : branch}
         onChange={(event) => setBranch(event.target.value)}
-        disabled={branchList.length === 1}
+        disabled={branchList.length < 2}
       >
-        {branchList.length > 1 && <option value="">All branches</option>}
+        {branchList.length !== 1 && <option value="">All branches</option>}
         {branchList.map((item) => (
           <option key={item}>{item}</option>
         ))}
@@ -107,26 +99,38 @@ function RecordSearch({
   );
 }
 
-function EmptyResults({ title, onReset }: { title: string; onReset: () => void }) {
+function EmptyResults({
+  title,
+  description = "Try a different search or clear the filters.",
+  onReset,
+}: {
+  title: string;
+  description?: string;
+  onReset?: () => void;
+}) {
   return (
     <div className="ep-empty">
       <span className="ep-icon">
         <Search />
       </span>
       <strong>{title}</strong>
-      <p>Try a different search or clear the filters.</p>
-      <Button variant="outline" size="sm" onClick={onReset}>
-        Clear filters
-      </Button>
+      <p>{description}</p>
+      {onReset && (
+        <Button variant="outline" size="sm" onClick={onReset}>
+          Clear filters
+        </Button>
+      )}
     </div>
   );
 }
 
 export function OrdersScreen({
   branches,
+  orders,
   initialSearch,
 }: {
-  branches: readonly Branch[];
+  branches: readonly string[];
+  orders: Order[];
   initialSearch: string;
 }) {
   const [query, setQuery] = useState(initialSearch);
@@ -276,8 +280,13 @@ export function OrdersScreen({
               </tbody>
             </table>
           </div>
-        ) : (
+        ) : orders.length ? (
           <EmptyResults title="No matching orders" onReset={reset} />
+        ) : (
+          <EmptyResults
+            title="No order uploads yet"
+            description="Packing photos will appear here as your branches submit them through Telegram."
+          />
         )}
         <div className="ep-table-foot" role="status">
           {result.length} {result.length === 1 ? "order" : "orders"}
@@ -381,6 +390,10 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
                 <dd>{upload.time}</dd>
               </div>
               <div>
+                <dt>Snapshot uploaded by</dt>
+                <dd>{upload.operator || "Not recorded"}</dd>
+              </div>
+              <div>
                 <dt>Operator branch</dt>
                 <dd>{order.branch}</dd>
               </div>
@@ -418,6 +431,9 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
               <span>
                 <Clock3 size={15} />
                 {item.time}
+                <span className="ep-upload-operator">
+                  {item.operator || "Operator not recorded"}
+                </span>
                 {index === 0 && <small>Latest</small>}
               </span>
               <EvidenceStatusPill status={item.status} />
@@ -431,9 +447,13 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
 
 export function ClaimsScreen({
   branches,
+  claims,
+  orders,
   onViewOrder,
 }: {
-  branches: readonly Branch[];
+  branches: readonly string[];
+  claims: Claim[];
+  orders: Order[];
   onViewOrder: (id: string) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -532,7 +552,7 @@ export function ClaimsScreen({
               </tbody>
             </table>
           </div>
-        ) : (
+        ) : claims.length ? (
           <EmptyResults
             title="No matching claims"
             onReset={() => {
@@ -540,6 +560,11 @@ export function ClaimsScreen({
               setBranch("");
               setApp("");
             }}
+          />
+        ) : (
+          <EmptyResults
+            title="No claims yet"
+            description="Claim records will appear here when available for your branches."
           />
         )}
         <div className="ep-table-foot" role="status">

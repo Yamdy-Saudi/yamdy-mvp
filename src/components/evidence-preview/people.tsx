@@ -9,19 +9,23 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../ui/dialog";
-import { branches, roles, team, type Branch, type Member, type Role } from "./fixtures";
+import { roles, team, type Member, type Role } from "./fixtures";
 
 type Contact = { name: string; email: string };
 
 export function AccessScreen({
   mode,
+  branches,
+  ownerEmail,
   onChangeMode,
   onSignIn,
   onRegister,
 }: {
   mode: "register" | "signin";
+  branches: string[];
+  ownerEmail: string;
   onChangeMode: (mode: "register" | "signin") => void;
-  onSignIn: (role: Role, branch: Branch) => void;
+  onSignIn: (role: Role, branch: string) => void;
   onRegister: (name: string, owner: Contact) => void;
 }) {
   const [role, setRole] = useState<Role>("Owner");
@@ -35,7 +39,7 @@ export function AccessScreen({
         email: String(data.get("email")).trim(),
       });
     } else {
-      onSignIn(role, (data.get("branch") ?? "Hittin") as Branch);
+      onSignIn(role, String(data.get("branch") ?? ""));
     }
   }
 
@@ -133,7 +137,7 @@ export function AccessScreen({
               {role === "Branch manager" && (
                 <label>
                   Assigned branch
-                  <select name="branch">
+                  <select name="branch" required>
                     {branches.map((item) => (
                       <option key={item}>{item}</option>
                     ))}
@@ -144,7 +148,11 @@ export function AccessScreen({
                 Work email
                 <input
                   type="email"
-                  value={team.find((member) => member.role === role)?.email}
+                  value={
+                    role === "Owner"
+                      ? ownerEmail
+                      : team.find((member) => member.role === role)?.email
+                  }
                   readOnly
                 />
               </label>
@@ -154,7 +162,15 @@ export function AccessScreen({
               </label>
             </>
           )}
-          <Button type="submit">
+          {!registering && role === "Branch manager" && !branches.length && (
+            <p className="ep-muted">
+              The owner needs to add a branch before a branch manager can sign in.
+            </p>
+          )}
+          <Button
+            type="submit"
+            disabled={!registering && role === "Branch manager" && !branches.length}
+          >
             {registering ? "Submit registration" : "Sign in"} <ArrowRight />
           </Button>
         </form>
@@ -163,15 +179,24 @@ export function AccessScreen({
   );
 }
 
-export function TeamScreen({ owner }: { owner: Contact }) {
-  const [members, setMembers] = useState(team);
+export function TeamScreen({
+  branches,
+  members,
+  onSave,
+}: {
+  branches: string[];
+  members: Member[];
+  onSave: (member: Member, previousEmail?: string) => void;
+}) {
   const [editor, setEditor] = useState<Member | "new" | null>(null);
   const [role, setRole] = useState<Role>("Branch manager");
   const [message, setMessage] = useState("");
   const existing = editor && editor !== "new" ? editor : null;
 
   function open(member: Member | "new") {
-    setRole(member === "new" ? "Branch manager" : member.role);
+    setRole(
+      member === "new" ? (branches.length ? "Branch manager" : "Restaurant manager") : member.role,
+    );
     setEditor(member);
   }
 
@@ -182,14 +207,10 @@ export function TeamScreen({ owner }: { owner: Contact }) {
       name: String(data.get("name")).trim(),
       email: existing?.email ?? String(data.get("email")).trim(),
       role,
-      branch: (data.get("branch") ?? existing?.branch ?? "Hittin") as Branch,
+      ...(role === "Branch manager" ? { branch: String(data.get("branch")) } : {}),
       status: existing ? (data.get("status") as Member["status"]) : "Invited",
     };
-    setMembers((current) =>
-      existing
-        ? current.map((item) => (item.email === existing.email ? member : item))
-        : [...current, member],
-    );
+    onSave(member, existing?.email);
     setMessage(existing ? "Sample access updated." : "Sample invitation added.");
     setEditor(null);
   }
@@ -229,8 +250,8 @@ export function TeamScreen({ owner }: { owner: Contact }) {
               {members.map((member) => (
                 <tr key={member.email}>
                   <td>
-                    <strong>{member.role === "Owner" ? owner.name : member.name}</strong>
-                    <small>{member.role === "Owner" ? owner.email : member.email}</small>
+                    <strong>{member.name}</strong>
+                    <small>{member.email}</small>
                   </td>
                   <td>{member.role}</td>
                   <td>{member.role === "Branch manager" ? member.branch : "All branches"}</td>
@@ -301,10 +322,7 @@ export function TeamScreen({ owner }: { owner: Contact }) {
                 onChange={(event) => {
                   const email = event.target.value.trim().toLowerCase();
                   event.target.setCustomValidity(
-                    !existing &&
-                      [owner.email, ...members.map((member) => member.email)].some(
-                        (value) => value.toLowerCase() === email,
-                      )
+                    !existing && members.some((member) => member.email.toLowerCase() === email)
                       ? "This email already belongs to a workspace member."
                       : "",
                   );
@@ -317,14 +335,16 @@ export function TeamScreen({ owner }: { owner: Contact }) {
                 {roles
                   .filter((item) => item !== "Owner")
                   .map((item) => (
-                    <option key={item}>{item}</option>
+                    <option key={item} disabled={item === "Branch manager" && !branches.length}>
+                      {item}
+                    </option>
                   ))}
               </select>
             </label>
             {role === "Branch manager" && (
               <label>
                 Assigned branch
-                <select name="branch" defaultValue={existing?.branch}>
+                <select name="branch" defaultValue={existing?.branch} required>
                   {branches.map((item) => (
                     <option key={item}>{item}</option>
                   ))}

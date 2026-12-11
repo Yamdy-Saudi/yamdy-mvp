@@ -1,5 +1,13 @@
-export const branches = ["Hittin", "Al Rabie", "Al Dabab"] as const;
-export type Branch = (typeof branches)[number];
+export type RestaurantBranch = {
+  name: string;
+  city: string;
+};
+
+export const sampleBranches: RestaurantBranch[] = [
+  { name: "Hittin", city: "Riyadh" },
+  { name: "Al Rabie", city: "Riyadh" },
+  { name: "Al Dabab", city: "Riyadh" },
+];
 export type Role = "Owner" | "Restaurant manager" | "Branch manager";
 export const roles: Role[] = ["Owner", "Restaurant manager", "Branch manager"];
 
@@ -9,6 +17,7 @@ export type EvidenceStatus = (typeof evidenceStatuses)[number];
 export type Upload = {
   status: EvidenceStatus;
   time: string;
+  operator: string;
   quality: string;
   note: string;
   crop?: boolean;
@@ -19,8 +28,8 @@ export type Upload = {
 export type Order = {
   id: string;
   app: "Keeta" | "HungerStation" | "Jahez";
-  branch: Branch;
-  receiptBranch?: Branch;
+  branch: string;
+  receiptBranch?: string;
   items: string[];
   uploads: [Upload, ...Upload[]];
 };
@@ -39,6 +48,7 @@ export const orders: Order[] = [
       {
         status: "OK",
         time: "Dec 11 · 14:32",
+        operator: "Fahad Nasser",
         quality: "Good",
         note: "The meal box, fries carton and drink are visible.",
         crop: true,
@@ -47,6 +57,7 @@ export const orders: Order[] = [
       {
         status: "Items mismatch",
         time: "Dec 11 · 14:27",
+        operator: "Mariam Saad",
         quality: "Fair",
         note: "The drink isn’t visible in this submission.",
       },
@@ -62,6 +73,7 @@ export const orders: Order[] = [
       {
         status: "Items mismatch",
         time: "Dec 11 · 14:18",
+        operator: "Khalid Mansour",
         quality: "Good",
         note: "One rice portion isn’t visible.",
       },
@@ -76,6 +88,7 @@ export const orders: Order[] = [
       {
         status: "Needs review",
         time: "Dec 11 · 13:54",
+        operator: "Fahad Nasser",
         quality: "Poor",
         note: "Part of the order number is obscured. Check the original receipt before relying on this match.",
       },
@@ -91,6 +104,7 @@ export const orders: Order[] = [
       {
         status: "OK",
         time: "Dec 11 · 13:40",
+        operator: "Yousef Hamad",
         quality: "Good",
         note: "Both meal boxes are visible.",
       },
@@ -106,6 +120,7 @@ export const orders: Order[] = [
       {
         status: "OK",
         time: "Dec 11 · 12:45",
+        operator: "Mariam Saad",
         quality: "Good",
         note: "Both meals and drinks are visible.",
       },
@@ -121,6 +136,7 @@ export const orders: Order[] = [
       {
         status: "OK",
         time: "Dec 10 · 19:24",
+        operator: "Khalid Mansour",
         quality: "Good",
         note: "The family meal box and fries carton are visible.",
       },
@@ -136,6 +152,7 @@ export const orders: Order[] = [
       {
         status: "OK",
         time: "Aug 22 · 12:10",
+        operator: "Yousef Hamad",
         quality: "Good",
         note: "The soup and rice containers were visible.",
         expired: true,
@@ -148,7 +165,7 @@ export type Claim = {
   id: string;
   orderId: string;
   app: Order["app"];
-  branch: Branch;
+  branch: string;
   reason: string;
   reported: string;
   status: "Open" | "Appeal in review" | "Closed";
@@ -199,7 +216,7 @@ export type Member = {
   name: string;
   email: string;
   role: Role;
-  branch: Branch;
+  branch?: string;
   status: "Active" | "Invited" | "Inactive";
 };
 

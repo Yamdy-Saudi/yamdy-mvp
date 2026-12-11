@@ -18,9 +18,19 @@ import { BrandMark } from "../yamdy-shell";
 import { Button } from "../ui/button";
 import { AccessScreen, TeamScreen } from "./people";
 import { ClaimsScreen, OrdersScreen } from "./records";
-import { branches, type Branch, type Role } from "./fixtures";
+import { BranchesScreen } from "./branches";
+import {
+  claims,
+  orders,
+  sampleBranches,
+  team,
+  type Member,
+  type RestaurantBranch,
+  type Role,
+} from "./fixtures";
 
-type View = "register" | "signin" | "status" | "activate" | "orders" | "claims" | "team";
+type View =
+  "register" | "signin" | "status" | "activate" | "orders" | "claims" | "team" | "branches";
 const demoRestaurant = "Saffron Kitchen";
 
 export function EvidencePreview() {
@@ -29,9 +39,11 @@ export function EvidencePreview() {
   const [owner, setOwner] = useState({ name: "Noura Saleh", email: "noura@example.com" });
   const [active, setActive] = useState(true);
   const [role, setRole] = useState<Role>("Owner");
-  const [branch, setBranch] = useState<Branch>("Hittin");
+  const [branch, setBranch] = useState("");
+  const [branches, setBranches] = useState<RestaurantBranch[]>(sampleBranches);
+  const [members, setMembers] = useState<Member[]>(team);
+  const [sampleWorkspace, setSampleWorkspace] = useState(true);
   const [relatedOrder, setRelatedOrder] = useState("");
-  const [teamVersion, setTeamVersion] = useState(0);
 
   function show(next: View) {
     setView(next);
@@ -44,24 +56,31 @@ export function EvidencePreview() {
     setRestaurant(demoRestaurant);
     setOwner({ name: "Noura Saleh", email: "noura@example.com" });
     setRelatedOrder("");
-    setTeamVersion((version) => version + 1);
     show("register");
   }
 
-  function signIn(nextRole: Role, nextBranch: Branch) {
+  function signIn(nextRole: Role, nextBranch: string) {
     setRole(nextRole);
     setBranch(nextBranch);
     setRelatedOrder("");
-    show(active ? "orders" : "status");
+    show(active ? workspaceEntry(nextRole) : "status");
   }
 
-  const allowedBranches = role === "Branch manager" ? [branch] : branches;
+  function workspaceEntry(nextRole: Role): View {
+    return nextRole === "Owner" && !branches.length ? "branches" : "orders";
+  }
+
+  const branchNames = branches.map((item) => item.name);
+  const allowedBranches = role === "Branch manager" ? [branch] : branchNames;
+  const visibleOrders = sampleWorkspace ? orders : [];
+  const visibleClaims = sampleWorkspace ? claims : [];
   const demoBadge = (
     <span className="ep-demo">
       <i /> Design preview
     </span>
   );
-  const inWorkspace = view === "orders" || view === "claims" || view === "team";
+  const inWorkspace =
+    view === "orders" || view === "claims" || view === "team" || view === "branches";
 
   if (!inWorkspace) {
     return (
@@ -74,6 +93,11 @@ export function EvidencePreview() {
               variant="ghost"
               onClick={() => {
                 setActive(true);
+                setSampleWorkspace(true);
+                setRestaurant(demoRestaurant);
+                setOwner({ name: "Noura Saleh", email: "noura@example.com" });
+                setBranches(sampleBranches);
+                setMembers(team);
                 setRole("Owner");
                 setRelatedOrder("");
                 show("orders");
@@ -87,11 +111,16 @@ export function EvidencePreview() {
         {view === "register" || view === "signin" ? (
           <AccessScreen
             mode={view}
+            branches={branchNames}
+            ownerEmail={owner.email}
             onChangeMode={show}
             onSignIn={signIn}
             onRegister={(name, contact) => {
               setRestaurant(name);
               setOwner(contact);
+              setBranches([]);
+              setMembers([{ ...contact, role: "Owner", status: "Active" }]);
+              setSampleWorkspace(false);
               setActive(false);
               setRole("Owner");
               show("status");
@@ -172,15 +201,18 @@ export function EvidencePreview() {
                         <strong>Workspace access</strong>
                         <small>
                           {active
-                            ? "Your restaurant workspace is ready."
+                            ? branches.length
+                              ? "Your restaurant workspace is ready."
+                              : "Your workspace is active. Add your first branch to get started."
                             : "Orders, claims and team access open after activation."}
                         </small>
                       </div>
                     </li>
                   </ol>
                   {active ? (
-                    <Button onClick={() => show("orders")}>
-                      Open workspace <ArrowRight />
+                    <Button onClick={() => show(workspaceEntry(role))}>
+                      {workspaceEntry(role) === "branches" ? "Set up branches" : "Open workspace"}{" "}
+                      <ArrowRight />
                     </Button>
                   ) : (
                     <div className="ep-preview-action">
@@ -233,14 +265,24 @@ export function EvidencePreview() {
             <ClipboardList size={19} /> Claims
           </button>
           {role === "Owner" && (
-            <button
-              type="button"
-              className={"sidebar-link " + (view === "team" ? "is-active" : "")}
-              aria-current={view === "team" ? "page" : undefined}
-              onClick={() => show("team")}
-            >
-              <Users size={19} /> Team
-            </button>
+            <>
+              <button
+                type="button"
+                className={"sidebar-link " + (view === "branches" ? "is-active" : "")}
+                aria-current={view === "branches" ? "page" : undefined}
+                onClick={() => show("branches")}
+              >
+                <Building2 size={19} /> Branches
+              </button>
+              <button
+                type="button"
+                className={"sidebar-link " + (view === "team" ? "is-active" : "")}
+                aria-current={view === "team" ? "page" : undefined}
+                onClick={() => show("team")}
+              >
+                <Users size={19} /> Team
+              </button>
+            </>
           )}
         </nav>
         <div className="ep-sidebar-foot">
@@ -259,7 +301,10 @@ export function EvidencePreview() {
           <div className="ep-crumb">
             <span>Workspace</span>
             <ChevronRight size={14} />
-            <strong>{view === "orders" ? "Orders" : view === "claims" ? "Claims" : "Team"}</strong>
+            <strong>
+              {view[0]?.toUpperCase()}
+              {view.slice(1)}
+            </strong>
           </div>
           <div className="ep-toolbar">
             {demoBadge}
@@ -270,20 +315,46 @@ export function EvidencePreview() {
         </header>
         <main className="ep-content">
           {view === "orders" && (
-            <OrdersScreen branches={allowedBranches} initialSearch={relatedOrder} />
+            <OrdersScreen
+              branches={allowedBranches}
+              orders={visibleOrders}
+              initialSearch={relatedOrder}
+            />
           )}
           {view === "claims" && (
             <ClaimsScreen
               branches={allowedBranches}
+              claims={visibleClaims}
+              orders={visibleOrders}
               onViewOrder={(id) => {
                 setRelatedOrder(id);
                 show("orders");
               }}
             />
           )}
-          <div hidden={view !== "team" || role !== "Owner"}>
-            <TeamScreen key={teamVersion} owner={owner} />
-          </div>
+          {view === "branches" && (
+            <BranchesScreen
+              branches={branches}
+              onAdd={(item) => setBranches((current) => [...current, item])}
+              onOpenOrders={() => {
+                setRelatedOrder("");
+                show("orders");
+              }}
+            />
+          )}
+          {view === "team" && (
+            <TeamScreen
+              branches={branchNames}
+              members={members}
+              onSave={(member, previousEmail) =>
+                setMembers((current) =>
+                  previousEmail
+                    ? current.map((item) => (item.email === previousEmail ? member : item))
+                    : [...current, member],
+                )
+              }
+            />
+          )}
           <footer className="ep-footer">
             <FileText size={14} /> Sample records · All times shown in Riyadh time
           </footer>
