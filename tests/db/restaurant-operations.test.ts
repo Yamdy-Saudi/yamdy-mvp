@@ -270,7 +270,8 @@ test("restaurant migration enforces activation, invite identity, branch RLS, and
     ]);
 
     const platformCase = {
-      source_claim_id: snapshot.order_id + ":2026-12-10T10:00:00",
+      source_claim_id: "keeta-case:" + snapshot.order_id,
+      source_case_tab: "Keeta Cases",
       branch: "Hittin",
       app: "Keeta",
       order_id: snapshot.order_id,
@@ -288,6 +289,18 @@ test("restaurant migration enforces activation, invite identity, branch RLS, and
       ]),
       { applied: 1, unmapped: 1 },
     );
+
+    const undatedCase = {
+      ...platformCase,
+      source_claim_id: "keeta-case:7890",
+      order_id: "7890",
+      order_created_at: null,
+      reason: "Missing side",
+    };
+    assert.deepEqual(await sync(a, bookA, laterObservation, "claims", [undatedCase]), {
+      applied: 1,
+      unmapped: 0,
+    });
 
     await as("authenticated", staff);
     assert.deepEqual((await search(a)).rows, []);
@@ -355,7 +368,12 @@ test("restaurant migration enforces activation, invite identity, branch RLS, and
       ],
       [snapshot.order_id, null, "2026-12-10T07:00:00+00:00", 20, null, managedOrder.id],
     );
-    assert.equal((await db.query("select id from public.restaurant_claims")).rows.length, 2);
+    const [undatedMatch] = await run<
+      { reportedAt: string | null; orderCreatedAt: string | null }[]
+    >("public.restaurant_search_claims($1, '7890', null, null, 0)", [a]);
+    assert.equal(undatedMatch?.reportedAt, null);
+    assert.equal(undatedMatch?.orderCreatedAt, null);
+    assert.equal((await db.query("select id from public.restaurant_claims")).rows.length, 3);
     assert.equal((await db.query("select id from public.restaurant_order_uploads")).rows.length, 2);
     await assert.rejects(
       () => db.query("select photo_file_id from public.restaurant_order_uploads"),
@@ -377,7 +395,7 @@ test("restaurant migration enforces activation, invite identity, branch RLS, and
     ]);
     await as("authenticated", manager);
     assert.equal((await search(a)).rows.length, 2);
-    assert.equal((await db.query("select id from public.restaurant_claims")).rows.length, 3);
+    assert.equal((await db.query("select id from public.restaurant_claims")).rows.length, 4);
     await as("authenticated", owner);
     await run("public.restaurant_update_manager($1, $2, 'viewer', $3, true)", [
       a,

@@ -185,12 +185,14 @@ export function parsePlatformCasePage(tab: PlatformCaseTab, header: Row, rows: R
   const cell = headerMap(header, [...Object.values(columns), "Results"]);
   return rows.flatMap((row) => {
     const id = orderId(cell(row, columns.id));
-    const time = caseTime(cell(row, columns.date), app);
+    const rawDate = cell(row, columns.date);
+    const time = caseTime(rawDate, app);
     const branch = limited(cell(row, columns.branch), 120);
     const reason =
       limited(cell(row, columns.reason), 240) ?? limited(cell(row, "Missing item Name"), 240);
-    if (!id || id.length > 100 || !time || !branch || !reason) return [];
-    const orderCreatedAt = time.length === 16 ? time + ":00" : time;
+    if (!id || id.length > 100 || !branch || !reason) return [];
+    if (!time && (app !== "Keeta" || rawDate)) return [];
+    const orderCreatedAt = time?.length === 16 ? time + ":00" : time;
     const notes = [
       cell(row, "Missing item Name") && "Missing item: " + cell(row, "Missing item Name"),
       cell(row, "Note"),
@@ -200,7 +202,8 @@ export function parsePlatformCasePage(tab: PlatformCaseTab, header: Row, rows: R
       .join("\n");
     return [
       {
-        source_claim_id: id + ":" + orderCreatedAt,
+        source_claim_id: app === "Keeta" ? "keeta-case:" + id : id + ":" + orderCreatedAt,
+        source_case_tab: tab,
         branch,
         app,
         order_id: id,

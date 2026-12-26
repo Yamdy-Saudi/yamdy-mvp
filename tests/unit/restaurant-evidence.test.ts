@@ -130,12 +130,15 @@ test("platform case adapters preserve the stored order ID, date basis, and sourc
   assert.equal(hs?.status, "Rejected");
   assert.doesNotMatch(JSON.stringify(hs), /drive.google|local_time|charge_sar/);
 
-  const [keeta] = parsePlatformCasePage("Keeta Cases", platformColumns, [
+  const [keeta, undated] = parsePlatformCasePage("Keeta Cases", platformColumns, [
     ["2026-12-14 08:15", "0000012345678901", "Item missing", "Hittin", "", "", "", "Pending"],
     ["2026-02-31 08:15", "0000098765432101", "Item missing", "Hittin"],
+    ["", "0000012345678902", "Item missing", "Hittin"],
   ]);
-  assert.equal(keeta?.source_claim_id, "0000012345678901:2026-12-14T08:15:00");
+  assert.equal(keeta?.source_claim_id, "keeta-case:0000012345678901");
   assert.equal(keeta?.platform_amount_sar, null);
+  assert.equal(undated?.source_case_tab, "Keeta Cases");
+  assert.equal(undated?.order_created_at, null);
 
   const jahezColumns = ["Branch", "Order #", "Order Creation Date", "Comments", "Results "];
   const jahez = parsePlatformCasePage("Jahez Cases", jahezColumns, [

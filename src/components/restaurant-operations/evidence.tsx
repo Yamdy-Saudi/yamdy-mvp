@@ -330,7 +330,9 @@ export function RestaurantEvidence({
                       <td>{item.branch}</td>
                       <td>
                         {restaurantTime(item.reportedAt ?? item.orderCreatedAt)}
-                        <small>{item.reportedAt ? "Reported" : "Order placed"}</small>
+                        {(item.reportedAt || item.orderCreatedAt) && (
+                          <small>{item.reportedAt ? "Reported" : "Order placed"}</small>
+                        )}
                       </td>
                       <td>
                         <span className="ep-pill ep-neutral">{item.status}</span>

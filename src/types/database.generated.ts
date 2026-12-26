@@ -626,6 +626,7 @@ export type Database = {
           source_observed_at: string;
           order_created_at: string | null;
           platform_amount_sar: number | null;
+          source_case_tab: string | null;
         };
         Insert: {
           id?: string;
@@ -642,6 +643,7 @@ export type Database = {
           source_observed_at: string;
           order_created_at?: string | null;
           platform_amount_sar?: number | null;
+          source_case_tab?: string | null;
         };
         Update: {
           id?: string;
@@ -658,6 +660,7 @@ export type Database = {
           source_observed_at?: string;
           order_created_at?: string | null;
           platform_amount_sar?: number | null;
+          source_case_tab?: string | null;
         };
         Relationships: [];
       };
