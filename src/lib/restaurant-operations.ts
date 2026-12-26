@@ -76,9 +76,11 @@ export type Claim = {
   orderId: string | null;
   branch: string;
   reason: string;
-  reportedAt: string;
+  reportedAt: string | null;
+  orderCreatedAt: string | null;
   status: string;
   chargeSar: number | null;
+  platformAmountSar: number | null;
   notes: string | null;
   uploadId: string | null;
 };
@@ -124,7 +126,8 @@ export async function evidenceFunction<T>(body: Record<string, unknown>) {
   return data;
 }
 
-export function restaurantTime(value: string) {
+export function restaurantTime(value: string | null) {
+  if (!value) return "Unavailable";
   return new Intl.DateTimeFormat("en-SA", {
     timeZone: "Asia/Riyadh",
     dateStyle: "medium",

@@ -47,6 +47,54 @@ export function driveId(raw: string) {
   }
 }
 
+const PLATFORM_CASE_TABS = {
+  "Keeta Cases": "Keeta",
+  "Jahez Cases": "Jahez",
+  "HungerStation Cases": "HungerStation",
+} as const;
+
+type PlatformCaseTab = keyof typeof PLATFORM_CASE_TABS;
+
+export function isPlatformCaseTab(tab: string): tab is PlatformCaseTab {
+  return Object.hasOwn(PLATFORM_CASE_TABS, tab);
+}
+
+function caseTime(raw: string, app: (typeof PLATFORM_CASE_TABS)[PlatformCaseTab]) {
+  const iso = localTime(raw);
+  if (iso) return iso;
+  if (app === "Keeta") return null;
+  const match = raw.match(
+    /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4}) (\d{1,2}):(\d{2})(?::(\d{2}))?(?: (AM|PM))?$/i,
+  );
+  if (!match) return null;
+  const [, month, day, rawYear, hour, minute, seconds = "00", period] = match;
+  const year = rawYear.length === 2 ? "20" + rawYear : rawYear;
+  const hours = Number(hour);
+  if (period && (hours < 1 || hours > 12)) return null;
+  const clock = period ? (hours % 12) + (period.toUpperCase() === "PM" ? 12 : 0) : hours;
+  return localTime(
+    year +
+      "-" +
+      month.padStart(2, "0") +
+      "-" +
+      day.padStart(2, "0") +
+      "T" +
+      String(clock).padStart(2, "0") +
+      ":" +
+      minute +
+      ":" +
+      seconds,
+  );
+}
+
+function money(raw: string) {
+  const amount = raw
+    .replace(/,/g, "")
+    .replace(/^SAR\s*|\s*SAR$/gi, "")
+    .trim();
+  return /^\d{1,10}(\.\d{1,2})?$/.test(amount) ? Number(amount) : null;
+}
+
 function orderId(value: string) {
   return /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,119}$/u.test(value) ? value : null;
 }
@@ -118,6 +166,49 @@ export function parseClaimPage(header: Row, rows: Row[]) {
         status: cell(row, "Status").slice(0, 80),
         charge_sar: amount ? Number(amount) : null,
         notes: limited(cell(row, "Notes"), 4000),
+      },
+    ];
+  });
+}
+
+export function parsePlatformCasePage(tab: PlatformCaseTab, header: Row, rows: Row[]) {
+  const app = PLATFORM_CASE_TABS[tab];
+  const columns =
+    app === "Jahez"
+      ? { branch: "Branch", id: "Order #", date: "Order Creation Date", reason: "Comments" }
+      : {
+          branch: "branch_name",
+          id: "order_id",
+          date: "order_created_at",
+          reason: "compensation_reason",
+        };
+  const cell = headerMap(header, [...Object.values(columns), "Results"]);
+  return rows.flatMap((row) => {
+    const id = orderId(cell(row, columns.id));
+    const time = caseTime(cell(row, columns.date), app);
+    const branch = limited(cell(row, columns.branch), 120);
+    const reason =
+      limited(cell(row, columns.reason), 240) ?? limited(cell(row, "Missing item Name"), 240);
+    if (!id || id.length > 100 || !time || !branch || !reason) return [];
+    const orderCreatedAt = time.length === 16 ? time + ":00" : time;
+    const notes = [
+      cell(row, "Missing item Name") && "Missing item: " + cell(row, "Missing item Name"),
+      cell(row, "Note"),
+      cell(row, "Rejection Reason") && "Rejection reason: " + cell(row, "Rejection Reason"),
+    ]
+      .filter(Boolean)
+      .join("\n");
+    return [
+      {
+        source_claim_id: id + ":" + orderCreatedAt,
+        branch,
+        app,
+        order_id: id,
+        order_created_at: orderCreatedAt,
+        reason,
+        status: limited(cell(row, "Results"), 80) ?? "No result recorded",
+        platform_amount_sar: money(cell(row, "Amount (SAR)")),
+        notes: limited(notes, 4000),
       },
     ];
   });

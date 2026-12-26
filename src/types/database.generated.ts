@@ -619,11 +619,13 @@ export type Database = {
           app: string;
           order_id: string | null;
           reason: string;
-          reported_at: string;
+          reported_at: string | null;
           status: string;
           charge_sar: number | null;
           notes: string | null;
           source_observed_at: string;
+          order_created_at: string | null;
+          platform_amount_sar: number | null;
         };
         Insert: {
           id?: string;
@@ -633,11 +635,13 @@ export type Database = {
           app: string;
           order_id?: string | null;
           reason: string;
-          reported_at: string;
+          reported_at?: string | null;
           status: string;
           charge_sar?: number | null;
           notes?: string | null;
           source_observed_at: string;
+          order_created_at?: string | null;
+          platform_amount_sar?: number | null;
         };
         Update: {
           id?: string;
@@ -647,11 +651,13 @@ export type Database = {
           app?: string;
           order_id?: string | null;
           reason?: string;
-          reported_at?: string;
+          reported_at?: string | null;
           status?: string;
           charge_sar?: number | null;
           notes?: string | null;
           source_observed_at?: string;
+          order_created_at?: string | null;
+          platform_amount_sar?: number | null;
         };
         Relationships: [];
       };

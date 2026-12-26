@@ -1,6 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
 import { evidenceImage, googleToken, sheetRanges, sheetTabs } from "./google.ts";
-import { parseClaimPage, parseOrderPage, type Row } from "./sheets.ts";
+import {
+  isPlatformCaseTab,
+  parseClaimPage,
+  parseOrderPage,
+  parsePlatformCasePage,
+  type Row,
+} from "./sheets.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -89,8 +95,11 @@ async function sync(input: Record<string, unknown>, authorization: string, sched
     month: "2-digit",
   }).format(observed);
   const tab = input["tab"] ?? defaultTab;
-  if (typeof tab !== "string" || (tab !== "Appeals" && !/^\d{4}-(0[1-9]|1[0-2])$/.test(tab))) {
-    throw new RequestError(400, "Choose a month in YYYY-MM format or Appeals.");
+  if (
+    typeof tab !== "string" ||
+    (tab !== "Appeals" && !isPlatformCaseTab(tab) && !/^\d{4}-(0[1-9]|1[0-2])$/.test(tab))
+  ) {
+    throw new RequestError(400, "Choose a YYYY-MM month, Appeals, or a platform Cases tab.");
   }
   const start = scheduled
     ? await rpc<number>(
@@ -107,10 +116,10 @@ async function sync(input: Record<string, unknown>, authorization: string, sched
   const sheet = (await sheetTabs(source.sheetId, token)).find((item) => item.title === tab);
   if (!sheet || sheet.rows < start) return { tab, nextRow: null, imported: 0, skipped: 0 };
   const end = Math.min(start + PAGE_SIZE - 1, sheet.rows);
-  const kind = tab === "Appeals" ? "claims" : "orders";
+  const kind = tab === "Appeals" || isPlatformCaseTab(tab) ? "claims" : "orders";
   const prefix = "'" + tab + "'!";
   let rows: Row[];
-  let parsed: ReturnType<typeof parseOrderPage> | ReturnType<typeof parseClaimPage>;
+  let parsed: Array<Record<string, unknown>>;
   if (kind === "orders") {
     const [head = [], headTail = [], body = [], tail = []] = await sheetRanges(
       source.sheetId,
@@ -127,14 +136,17 @@ async function sync(input: Record<string, unknown>, authorization: string, sched
     );
     parsed = parseOrderPage(monthlyCellRow(head[0] ?? [], headTail[0] ?? []), rows);
   } else {
+    const lastColumn = isPlatformCaseTab(tab) ? (tab === "Jahez Cases" ? "H" : "K") : "I";
     const [head = [], body = []] = await sheetRanges(
       source.sheetId,
-      [prefix + "A1:I1", prefix + "A" + start + ":I" + end],
+      [prefix + "A1:" + lastColumn + "1", prefix + "A" + start + ":" + lastColumn + end],
       token,
     );
     if (!head[0]?.length && !body.length) return { tab, nextRow: null, imported: 0, skipped: 0 };
     rows = body;
-    parsed = parseClaimPage(head[0] ?? [], rows);
+    parsed = isPlatformCaseTab(tab)
+      ? parsePlatformCasePage(tab, head[0] ?? [], rows)
+      : parseClaimPage(head[0] ?? [], rows);
   }
   const observedRows = rows.filter((row) => row.some((value) => String(value ?? "").trim())).length;
   const nextRow = rows.length === PAGE_SIZE && end < sheet.rows ? end + 1 : null;

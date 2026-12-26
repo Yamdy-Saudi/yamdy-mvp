@@ -312,9 +312,9 @@ export function RestaurantEvidence({
                     <th scope="col">Claim</th>
                     <th scope="col">App</th>
                     <th scope="col">Branch</th>
-                    <th scope="col">Reported</th>
+                    <th scope="col">Date</th>
                     <th scope="col">Claim status</th>
-                    <th scope="col">Charge</th>
+                    <th scope="col">Amount</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -328,11 +328,20 @@ export function RestaurantEvidence({
                       </td>
                       <td>{item.app}</td>
                       <td>{item.branch}</td>
-                      <td>{restaurantTime(item.reportedAt)}</td>
+                      <td>
+                        {restaurantTime(item.reportedAt ?? item.orderCreatedAt)}
+                        <small>{item.reportedAt ? "Reported" : "Order placed"}</small>
+                      </td>
                       <td>
                         <span className="ep-pill ep-neutral">{item.status}</span>
                       </td>
-                      <td>{money(item.chargeSar)}</td>
+                      <td>
+                        {money(item.chargeSar ?? item.platformAmountSar)}
+                        {item.chargeSar !== null && <small>Restaurant charge</small>}
+                        {item.chargeSar === null && item.platformAmountSar != null && (
+                          <small>Platform amount</small>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -413,13 +422,19 @@ function ClaimDetail({
             <dd>{claim.reason}</dd>
           </div>
           <div>
-            <dt>Reported at</dt>
-            <dd>{restaurantTime(claim.reportedAt)}</dd>
+            <dt>{claim.reportedAt ? "Reported at" : "Order placed at"}</dt>
+            <dd>{restaurantTime(claim.reportedAt ?? claim.orderCreatedAt)}</dd>
           </div>
           <div>
             <dt>Restaurant charge</dt>
             <dd>{money(claim.chargeSar)}</dd>
           </div>
+          {claim.platformAmountSar != null && (
+            <div>
+              <dt>Platform amount</dt>
+              <dd>{money(claim.platformAmountSar)}</dd>
+            </div>
+          )}
           <div>
             <dt>Order ID</dt>
             <dd>{claim.orderId ?? "Unavailable"}</dd>

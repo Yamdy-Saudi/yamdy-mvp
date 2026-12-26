@@ -683,9 +683,16 @@ function StaffReview({
                       setPage(null);
                       setTotal({ imported: 0, skipped: 0 });
                     }}
-                    placeholder="YYYY-MM or Appeals"
+                    list="restaurant-evidence-tabs"
+                    placeholder="YYYY-MM or case tab"
                     required
                   />
+                  <datalist id="restaurant-evidence-tabs">
+                    <option value="Keeta Cases" />
+                    <option value="Jahez Cases" />
+                    <option value="HungerStation Cases" />
+                    <option value="Appeals" />
+                  </datalist>
                 </label>
                 <Button type="submit" variant="outline" disabled={busy}>
                   {busy ? "Syncing…" : page?.nextRow ? "Continue sync" : "Sync tab"}

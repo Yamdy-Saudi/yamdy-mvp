@@ -269,6 +269,26 @@ test("restaurant migration enforces activation, invite identity, branch RLS, and
       { ...caseRecord, branch: "Al Rabie", source_claim_id: "CL-102" },
     ]);
 
+    const platformCase = {
+      source_claim_id: snapshot.order_id + ":2026-12-10T10:00:00",
+      branch: "Hittin",
+      app: "Keeta",
+      order_id: snapshot.order_id,
+      order_created_at: "2026-12-10T10:00:00",
+      reason: "Wrong meal",
+      status: "Approved",
+      platform_amount_sar: 20,
+    };
+    assert.deepEqual(
+      await run("public.restaurant_commit_sync_page($1, $2, $3, 'Keeta Cases', 2, 2, $4)", [
+        a,
+        bookA,
+        laterObservation,
+        JSON.stringify([platformCase, { ...platformCase, branch: "Unknown" }]),
+      ]),
+      { applied: 1, unmapped: 1 },
+    );
+
     await as("authenticated", staff);
     assert.deepEqual((await search(a)).rows, []);
     await as("authenticated", owner);
@@ -314,7 +334,28 @@ test("restaurant migration enforces activation, invite identity, branch RLS, and
       matches.map(({ claimId, uploadId }) => [claimId, uploadId]),
       [["CL-101", managedOrder.id]],
     );
-    assert.equal((await db.query("select id from public.restaurant_claims")).rows.length, 1);
+    const [platformMatch] = await run<
+      {
+        claimId: string;
+        reportedAt: string | null;
+        orderCreatedAt: string;
+        platformAmountSar: number;
+        chargeSar: number | null;
+        uploadId: string;
+      }[]
+    >("public.restaurant_search_claims($1, 'wrong meal', null, null, 0)", [a]);
+    assert.deepEqual(
+      [
+        platformMatch?.claimId,
+        platformMatch?.reportedAt,
+        platformMatch?.orderCreatedAt,
+        platformMatch?.platformAmountSar,
+        platformMatch?.chargeSar,
+        platformMatch?.uploadId,
+      ],
+      [snapshot.order_id, null, "2026-12-10T07:00:00+00:00", 20, null, managedOrder.id],
+    );
+    assert.equal((await db.query("select id from public.restaurant_claims")).rows.length, 2);
     assert.equal((await db.query("select id from public.restaurant_order_uploads")).rows.length, 2);
     await assert.rejects(
       () => db.query("select photo_file_id from public.restaurant_order_uploads"),
@@ -336,7 +377,7 @@ test("restaurant migration enforces activation, invite identity, branch RLS, and
     ]);
     await as("authenticated", manager);
     assert.equal((await search(a)).rows.length, 2);
-    assert.equal((await db.query("select id from public.restaurant_claims")).rows.length, 2);
+    assert.equal((await db.query("select id from public.restaurant_claims")).rows.length, 3);
     await as("authenticated", owner);
     await run("public.restaurant_update_manager($1, $2, 'viewer', $3, true)", [
       a,
