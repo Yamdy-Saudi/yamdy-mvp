@@ -77,3 +77,8 @@ Update this file when evidence changes a decision, with date, source and impact 
 - The Shrimp Shack workbook's Keeta, Jahez and HungerStation case tabs are read-only sources. The Team Cases coordination tab and proof links are excluded. Existing Appeals-format workbooks remain supported.
 - The platform tabs supply order creation time and an optional platform amount. Yamdy preserves both separately from the claim reporting time and restaurant charge. Partner results are displayed as recorded. Blank results appear as “No result recorded.”
 - Where no claim ID exists, Keeta cases use the order ID and may arrive without a date. Jahez and HungerStation cases use the order ID and order creation time. Identical keys are coalesced on retry. Only exact branch names or explicitly mapped spellings for this workspace are imported. Other rows are counted as skipped pending branch reconciliation.
+
+## Vercel proof of concept
+
+- Vercel serves the existing TanStack Start build for the proof of concept at `https://app.yamdy.net`. The existing landing page links to this subdomain. Nitro selects its Vercel preset during the hosted build.
+- Supabase Auth allows the exact callback and password-reset URLs on the proof-of-concept origin. The existing Lovable origin remains the default Auth Site URL during the evaluation. Both app origins use the same hosted Supabase project and workspace access rules.
